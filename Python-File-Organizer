@@ -1,0 +1,57 @@
+import os
+import shutil
+from datetime import datetime
+
+# Map each folder name to the file extensions it should hold
+FILE_TYPES = {
+    "Documents": [".pdf", ".docx", ".doc", ".txt", ".pptx", ".xlsx"],
+    "Images": [".jpg", ".jpeg", ".png", ".gif", ".webp"],
+    "Videos": [".mp4", ".mkv", ".avi", ".mov"],
+    "Audio": [".mp3", ".wav", ".aac"],
+    "Code": [".py", ".c", ".cpp", ".js", ".html", ".css"],
+    "Archives": [".zip", ".rar", ".7z", ".tar", ".gz"],
+}
+
+
+def get_category(filename):
+    """Return the folder name for a file, based on its extension."""
+    extension = os.path.splitext(filename)[1].lower()
+    for category, extensions in FILE_TYPES.items():
+        if extension in extensions:
+            return category
+    return "Others"
+
+
+def organize(folder, log_file="organizer_log.txt"):
+    if not os.path.isdir(folder):
+        print(f"Error: '{folder}' is not a folder.")
+        return
+
+    moved = 0
+    with open(log_file, "a", encoding="utf-8") as log:
+        for filename in os.listdir(folder):
+            source = os.path.join(folder, filename)
+
+            # Skip subfolders; only move files
+            if not os.path.isfile(source):
+                continue
+
+            category = get_category(filename)
+            target_folder = os.path.join(folder, category)
+            os.makedirs(target_folder, exist_ok=True)
+
+            destination = os.path.join(target_folder, filename)
+            try:
+                shutil.move(source, destination)
+                timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                log.write(f"{timestamp} | {filename} -> {category}\n")
+                moved += 1
+            except OSError as error:
+                print(f"Could not move {filename}: {error}")
+
+    print(f"Done. Moved {moved} file(s). Details saved in {log_file}.")
+
+
+if __name__ == "__main__":
+    folder_path = input("Enter the folder path to organize: ").strip()
+    organize(folder_path)
